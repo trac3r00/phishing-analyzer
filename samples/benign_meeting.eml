@@ -1,0 +1,25 @@
+Return-Path: <alice.johnson@company.com>
+Received: from mail.company.com (10.0.1.50) by mx.company.com
+    with ESMTP; Mon, 30 Jun 2025 10:00:00 -0400
+From: Alice Johnson <alice.johnson@company.com>
+To: bob.smith@company.com
+Subject: Meeting agenda for Monday
+Date: Mon, 30 Jun 2025 10:00:00 -0400
+Message-ID: <legit-msg-001@company.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Authentication-Results: mx.company.com; spf=pass; dkim=pass; dmarc=pass
+
+Hi Bob,
+
+Here's the agenda for our Monday standup:
+1. Sprint review
+2. Q3 planning update
+3. New hire onboarding
+
+The meeting link is: https://zoom.us/j/123456789
+
+Let me know if you have anything to add.
+
+Best,
+Alice
