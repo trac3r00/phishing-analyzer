@@ -2,10 +2,10 @@
 
 > Production-grade phishing email analysis toolkit for SOC / IR teams
 
-![Python](https://img.shields.io/badge/Python-3.11+-blue)
-![License](https://img.shields.io/badge/License-MIT-green)
-![STIX](https://img.shields.io/badge/STIX-2.1-orange)
-![YARA](https://img.shields.io/badge/YARA-rules-red)
+![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![STIX](https://img.shields.io/badge/STIX-2.1-orange.svg)](https://oasis-open.github.io/cti-documentation/stix/intro)
+[![YARA](https://img.shields.io/badge/YARA-rules-red.svg)](https://virustotal.github.io/yara/)
 
 ## What It Does
 
@@ -106,46 +106,26 @@ phishguard auth-check <domain>   Check SPF/DKIM/DMARC
 
 ## Architecture
 
-```
-.eml file
-    │
-    ▼
-┌──────────────┐     ┌─────────────────┐
-│ Email Parser │────▶│  Auth Validator  │
-│ headers/body │     │  SPF/DKIM/DMARC  │
-│ attachments  │     │  (live DNS)      │
-└──────┬───────┘     └────────┬────────┘
-       │                      │
-       ▼                      ▼
-┌──────────────┐     ┌─────────────────┐
-│ IOC Extractor│     │ URL Intelligence│
-│ IPs/domains/ │     │ redirect chain  │
-│ hashes/emails│     │ TLD/shortener   │
-└──────┬───────┘     │ homoglyphs      │
-       │             └────────┬────────┘
-       │                      │
-       ▼                      ▼
-┌──────────────┐     ┌─────────────────┐
-│ YARA Scanner │     │ Threat Intel    │
-│ 7 built-in   │     │ VirusTotal      │
-│ rules        │     │ AbuseIPDB       │
-└──────┬───────┘     └────────┬────────┘
-       │                      │
-       └──────────┬───────────┘
-                  ▼
-         ┌───────────────┐
-         │  Risk Scorer  │
-         │  6 categories │
-         │  5 levels     │
-         └───────┬───────┘
-                 │
-        ┌────────┴────────┐
-        ▼                 ▼
-┌──────────────┐  ┌──────────────┐
-│  CLI Report  │  │  STIX 2.1    │
-│  colored     │  │  Bundle      │
-│  terminal    │  │  (JSON)      │
-└──────────────┘  └──────────────┘
+```mermaid
+flowchart TD
+    EML([".eml file"])
+    EML --> PARSER["Email Parser<br/>headers · body · attachments"]
+
+    PARSER --> AUTH["Auth Validator<br/>SPF / DKIM / DMARC<br/>(live DNS)"]
+    PARSER --> IOC["IOC Extractor<br/>IPs · domains<br/>hashes · emails"]
+    PARSER --> URL["URL Intelligence<br/>redirect chain<br/>TLD / shortener · homoglyphs"]
+    PARSER --> YARA["YARA Scanner<br/>7 built-in rules"]
+
+    URL --> TI["Threat Intel<br/>VirusTotal · AbuseIPDB"]
+
+    AUTH --> SCORER["Risk Scorer<br/>6 categories · 5 levels"]
+    IOC --> SCORER
+    URL --> SCORER
+    YARA --> SCORER
+    TI --> SCORER
+
+    SCORER --> CLI["CLI Report<br/>colored terminal"]
+    SCORER --> STIX["STIX 2.1 Bundle<br/>(JSON)"]
 ```
 
 ## Built-in YARA Rules
@@ -219,4 +199,4 @@ PhishGuard is designed to fit into existing SOC workflows:
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
