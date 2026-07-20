@@ -1,45 +1,80 @@
-# Release & Merge Policy — phishing-analyzer
+# Release and Merge Policy
 
-이 문서는 언제 PR을 merge하고, 언제 릴리스를 자르고, hotfix가 어떻게 흐르는지 정의한다.
-"CI green"은 필요조건이지 충분조건이 아니다.
+This document defines when changes to phishing-analyzer may be merged and when a release may be created. A green CI result is required when CI is configured, but it is not sufficient by itself.
 
-## 필수 merge 게이트 (Required merge gates)
+## Required Merge Gates
 
-PR은 다음이 **모두** 성립할 때만 merge:
+A pull request is ready to merge only when all applicable conditions are satisfied:
 
-1. **최신 커밋에서 CI green** (이전 커밋 아님).
-2. **PR 본문 완비** — 연결 이슈, Why 섹션, 검증 증거. Why 비면 CI 무관하게 merge 불가.
-3. **검증 증거.** 가장 작은 관련 명령 출력 또는 CI 증거. UI/route 변경은 수동 검증도.
-4. **PR 하나 = 논리적 변경 하나.** 기능+무관 리팩터 섞이면 쪼갠다.
-5. **배치 soak 규칙** (배포 자동화 repo): 배포 유발 PR은 15분에 하나만. docs/CI-only는 자유.
+1. Required checks pass on the latest commit in the pull request.
+2. The pull request explains why the change is needed and links the relevant issue when one exists.
+3. Verification evidence includes the smallest relevant command output. User-facing CLI changes also include a manual command-line check.
+4. The pull request contains one logical change and does not combine unrelated refactoring or cleanup.
+5. Security-related failures are resolved and are never waived without documented maintainer approval.
+6. Documentation, migration guidance, and rollback guidance are updated when the change affects them.
 
-## main 직접 push
+The repository currently has no workflow under `.github/workflows/`. Until CI is added, contributors must record local verification in the pull request. The absence of CI is not evidence that a change is valid.
 
-허용 안 됨 (owner·자동화 포함). broken-main 긴급 상황만 예외 — 24h 내 회고 이슈.
+## Branches and Pull Requests
 
-## 릴리스 정책 (Release policy)
+- Do not push directly to `main`; use a pull request.
+- Use one branch per task, with a descriptive prefix such as `feat/`, `fix/`, `docs/`, `test/`, `refactor/`, `chore/`, or `hotfix/`.
+- Use Conventional Commit subjects such as `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, and `chore:`.
+- Do not force-push unless a maintainer explicitly approves it.
+- Do not commit secrets, local environments, caches, generated reports, or build artifacts.
+- Write commit messages, pull requests, issues, reviews, and release notes in English.
 
-- **언제 tag:** 의미 있는 사용자 대면 마일스톤(새 기능, 큰 UX 변화, 보안 수정) 후, 또는 최대 ~2주 누적. 순수 의존성 churn은 릴리스 사유 아님.
-- **버전 (SemVer):** breaking = major, 새 기능 = minor, 수정/deps = patch. **같은 주 minor 남발 = version inflation.**
-- **changelog:** tag 전 갱신. 사용자 관점으로 — 버전/날짜 헤드라인, Features/Fixes/Dependencies/Docs 그룹.
-- **release notes:** merge된 PR 제목 + changelog에서 생성. 각 줄에 PR 링크.
-- **tags:** pre-tag 체크 통과한 정확한 SHA에 `vX.Y.Z`.
-- **pre-tag 체크:** `pytest` — 정확한 tag SHA에서 로컬 또는 CI.
+## Versioning
 
-### 릴리스 vs 머지-only
+The package version is defined in `pyproject.toml` and follows Semantic Versioning:
 
-- **릴리스 관리 repo** (tag/release 있음): merge 후 PR 쌓아서 릴리스로 끊는다. main 방류 ❌. → `release-train` 패턴.
-- **릴리스 안 하는 repo** (tag 0): merge만.
-- **핫픽스(보안/버그):** 즉시 merge, 필요시 patch 릴리스.
+- **Patch:** backward-compatible bug or security fix.
+- **Minor:** backward-compatible user-facing feature.
+- **Major:** incompatible public API or behavior change.
 
-## Hotfix flow
+Documentation-only, test-only, and internal maintenance changes normally do not require a release on their own. Avoid increasing the minor version for changes that do not add user-facing capability.
 
-1. `hotfix/<slug>` 브랜치 (main에서).
-2. PR + 템플릿 (Why = 인시던트 설명 + 증거).
-3. 단독 merge (배치 ❌), 배포 완료까지 확인.
-4. 배포 실패 시 revert 먼저, 진단 나중.
+## Release Readiness
+
+Create a release only when all of the following are true:
+
+1. The target commit has passed all required checks.
+2. `python -m pytest` passes in a clean development environment.
+3. The intended version change is reflected in `pyproject.toml`.
+4. User-facing changes are summarized in release notes or a changelog.
+5. Source and wheel artifacts can be built from the target commit using a documented packaging command.
+6. Migration and rollback notes are included when applicable.
+
+The repository currently has no release tags, changelog, or automated release workflow. Those gaps must be addressed before treating the project as release-automated.
+
+## Current Verification Commands
+
+From an activated virtual environment:
+
+```bash
+python -m pip install -e '.[dev]'
+python -m pytest
+```
+
+The project does not currently define a distribution-build command or include a build frontend in its development dependencies. Add and document that tooling in a dedicated change before the first release. Inspect generated artifacts before publishing and do not commit `dist/`.
+
+## Tags and Release Notes
+
+- Tag the exact verified commit as `vX.Y.Z`.
+- Use the same version in the tag and `pyproject.toml`.
+- Write release notes from the user’s perspective and link included pull requests.
+- Group notes under relevant headings such as Features, Fixes, Security, Documentation, and Dependencies.
+- Do not publish a tag when required checks are failing or verification is incomplete.
+
+## Hotfixes
+
+1. Create `hotfix/<description>` from `main`.
+2. Open a focused pull request explaining the incident, impact, and verification evidence.
+3. Resolve required checks and security review findings.
+4. Merge the hotfix independently from unrelated changes.
+5. Publish a patch release when users need the correction immediately.
+6. Record follow-up actions after service is restored or the package is released.
 
 ## Rollback
 
-- 우선: PR 통한 `git revert` (히스토리 보존, CI/배포 재실행).
-- 앵커: 릴리스 tag = known-good. `gh release list`로 마지막 확인.
+Prefer a pull request that uses `git revert` so history is preserved and checks run again. If a published package is affected, identify the last known-good tag, document the impacted versions, and publish a corrected version rather than moving or replacing an existing tag.
